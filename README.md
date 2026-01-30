@@ -43,6 +43,17 @@ L'administrateur dispose des droits de gestion globale du centre commercial :
     - Historique des modifications de loyer
     - Suivi des paiements de loyer par boutique
 
+- **Gestion des Paiements de Loyer**
+  - Consulter tous les paiements de loyer par boutique
+  - Valider ou rejeter les paiements reçus
+  - Visualiser l'état des paiements (en attente, validé, rejeté, en retard)
+  - Générer des factures de loyer
+
+- **Notifications**
+  - Alertes pour les échéances de loyer à venir
+  - Notifications de paiements en retard
+  - Alertes de nouveaux paiements reçus à valider
+
 - **Suivi des Mouvements**
   - Consulter l'historique des ventes par boutique
   - Visualiser les statistiques des vendeurs
@@ -51,6 +62,16 @@ L'administrateur dispose des droits de gestion globale du centre commercial :
 ### Boutique
 
 Chaque boutique peut gérer son activité de manière autonome :
+
+- **Gestion du Site Web / Landing Page**
+  - Deux options disponibles :
+    - **Site web externe** : Renseigner l'URL de son propre site web
+    - **Landing page intégrée** : Utiliser la landing page proposée par le centre commercial
+  - Si landing page intégrée :
+    - Personnaliser le design et les couleurs
+    - Gérer les bannières et images
+    - Modifier les informations (description, horaires, contact)
+    - Mettre en avant des produits ou promotions
 
 - **Gestion des Produits**
   - Créer, modifier, supprimer et consulter les produits
@@ -67,6 +88,17 @@ Chaque boutique peut gérer son activité de manière autonome :
     - **CMUP** (Coût Moyen Unitaire Pondéré) : Moyenne pondérée des coûts
   - Suivi des entrées et sorties de stock
   - Alertes de stock minimum
+
+- **Gestion des Paiements de Loyer**
+  - Consulter le montant du loyer et les échéances
+  - Effectuer le paiement du loyer (en ligne ou déclaration de paiement)
+  - Consulter l'historique des paiements
+  - Télécharger les factures et reçus
+
+- **Notifications**
+  - Rappels avant échéance de loyer (7 jours, 3 jours, 1 jour)
+  - Alertes de loyer en retard
+  - Confirmation de paiement validé/rejeté par l'admin
 
 ### Client
 
@@ -153,12 +185,25 @@ npm start
 - `GET/PUT /api/admin/boxes/:id/loyer` - Gestion loyer mensuel
 - `GET /api/admin/boxes/:id/historique-loyer` - Historique modifications loyer
 - `GET /api/admin/loyers/paiements` - Suivi des paiements de loyer
+- `PUT /api/admin/loyers/paiements/:id/valider` - Valider un paiement
+- `PUT /api/admin/loyers/paiements/:id/rejeter` - Rejeter un paiement
 - `GET /api/admin/mouvements` - Historique mouvements
+- `GET /api/admin/notifications` - Liste des notifications admin
+- `PUT /api/admin/notifications/:id/lu` - Marquer notification comme lue
 
 ### Boutique
+- `GET/PUT /api/boutique/landing-page` - Gestion landing page boutique
+- `POST /api/boutique/landing-page/images` - Upload images landing page
+- `DELETE /api/boutique/landing-page/images/:id` - Supprimer image
 - `GET/POST/PUT/DELETE /api/boutique/produits` - Gestion produits
 - `GET/POST/PUT/DELETE /api/boutique/vendeurs` - Gestion vendeurs
 - `GET/POST/PUT /api/boutique/stocks` - Gestion stocks
+- `GET /api/boutique/loyer` - Consulter loyer et échéances
+- `POST /api/boutique/loyer/paiement` - Effectuer un paiement de loyer
+- `GET /api/boutique/loyer/historique` - Historique des paiements
+- `GET /api/boutique/loyer/factures/:id` - Télécharger une facture
+- `GET /api/boutique/notifications` - Liste des notifications boutique
+- `PUT /api/boutique/notifications/:id/lu` - Marquer notification comme lue
 
 ### Client
 - `POST /api/client/commandes` - Passer commande
