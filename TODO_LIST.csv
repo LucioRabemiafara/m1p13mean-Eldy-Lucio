@@ -1,0 +1,77 @@
+Module;Tache;Description;Priorite;Estimation (heures);Jour;Statut
+;;PHASE 1 - SETUP & CONFIGURATION;;;Jour 1;
+Setup;Configuration Backend;Initialisation Node.js/Express, structure projet, middlewares de base;Haute;2;Jour 1;A faire
+Setup;Configuration MongoDB;Connection MongoDB, configuration Mongoose;Haute;1;Jour 1;A faire
+Setup;Configuration Authentification JWT;Middleware JWT, gestion tokens;Haute;2;Jour 1;A faire
+Setup;Configuration .env et CORS;Variables d'environnement, configuration CORS, gestion erreurs;Moyenne;1;Jour 1;A faire
+;;PHASE 2 - MODELES MONGODB;;;Jour 1-2;
+Modeles;Model User;Schema User avec roles (admin, boutique, client), validation;Haute;1.5;Jour 1;A faire
+Modeles;Model Box;Schema Box avec equipements, statut, loyer, galerie photos;Haute;2;Jour 1;A faire
+Modeles;Model Boutique;Schema Boutique avec reference au box, infos landing page;Haute;1.5;Jour 1;A faire
+Modeles;Model Produit;Schema Produit avec images, prix, categories, statut;Haute;1.5;Jour 1;A faire
+Modeles;Model Vendeur;Schema Vendeur avec droits d'acces et stats;Moyenne;1;Jour 1;A faire
+Modeles;Model Stock;Schema Stock avec gestion FIFO/CMUP, mouvements;Haute;1.5;Jour 2;A faire
+Modeles;Model Commande;Schema Commande avec statut livraison, details;Haute;1;Jour 2;A faire
+Modeles;Model Reservation;Schema Reservation avec type de paiement;Haute;1;Jour 2;A faire
+Modeles;Model Coupon;Schema Coupon avec conditions, validite, utilisations;Moyenne;1.5;Jour 2;A faire
+Modeles;Model Promotion;Schema Promotion temporaire sur produits;Moyenne;1;Jour 2;A faire
+Modeles;Model Signalement;Schema Signalement de problemes avec urgence;Moyenne;1;Jour 2;A faire
+Modeles;Model Demande;Schema Demandes (changement box, resiliation);Moyenne;1;Jour 2;A faire
+Modeles;Model Notification;Schema Notification avec types et statut lu;Moyenne;0.5;Jour 2;A faire
+Modeles;Model Paiement Loyer;Schema Paiement avec statuts validation, historique;Haute;1;Jour 2;A faire
+Modeles;Model Landing Page;Schema Landing Page (admin centre et boutique);Moyenne;1;Jour 2;A faire
+;;PHASE 3 - API AUTHENTIFICATION;;;Jour 2;
+Auth API;Route Register;POST /api/auth/register - Inscription utilisateur avec validation;Haute;1.5;Jour 2;A faire
+Auth API;Route Login;POST /api/auth/login - Connexion et generation JWT;Haute;1.5;Jour 2;A faire
+Auth API;Middleware Auth;Verification token, protection des routes;Haute;1;Jour 2;A faire
+Auth API;Middleware Roles;Verification des roles (admin, boutique, client);Haute;0.5;Jour 2;A faire
+;;PHASE 4 - API ADMIN;;;Jour 3-4;
+Admin API;CRUD Landing Page Admin;GET/PUT landing page centre commercial, bannieres;Haute;2;Jour 3;A faire
+Admin API;CRUD Boutiques;GET/POST/PUT/DELETE boutiques, attribution boxes;Haute;2.5;Jour 3;A faire
+Admin API;CRUD Boxes;GET/POST/PUT/DELETE boxes avec validation nom unique;Haute;2.5;Jour 3;A faire
+Admin API;Gestion Equipements Box;PUT equipements d'un box (electricite, eau, clim);Moyenne;1;Jour 3;A faire
+Admin API;Gestion Galerie Box;GET/POST/DELETE photos galerie, ordre affichage;Moyenne;2;Jour 3;A faire
+Admin API;Gestion Statut Box;PUT statut utilisable/non utilisable avec motif obligatoire;Moyenne;1.5;Jour 3;A faire
+Admin API;Historique Statut Box;GET historique changements statut;Basse;0.5;Jour 3;A faire
+Admin API;Gestion Loyer Box;GET/PUT loyer mensuel par box;Haute;1.5;Jour 3;A faire
+Admin API;Historique Loyer;GET historique modifications loyer;Basse;0.5;Jour 4;A faire
+Admin API;Paiements Loyer;GET tous les paiements, PUT valider/rejeter avec motif;Haute;2.5;Jour 4;A faire
+Admin API;Generation Factures;GET telecharger facture PDF loyer;Moyenne;2;Jour 4;A faire
+Admin API;Gestion Demandes Changement Box;GET demandes, PUT accepter/refuser avec motif;Haute;2;Jour 4;A faire
+Admin API;Gestion Signalements;GET signalements, PUT assigner intervention/resoudre;Haute;2;Jour 4;A faire
+Admin API;Gestion Demandes Resiliation;GET demandes, PUT valider/finaliser sortie;Haute;2;Jour 4;A faire
+Admin API;Notifications Admin;GET notifications, PUT marquer lu, alertes auto;Moyenne;1.5;Jour 4;A faire
+Admin API;Historique Mouvements;GET historique ventes par boutique, statistiques vendeurs;Moyenne;2;Jour 4;A faire
+;;PHASE 5 - API BOUTIQUE;;;Jour 5-6;
+Boutique API;Dashboard Boutique;GET vue d'ensemble, stats ventes, situation box, alertes;Haute;2.5;Jour 5;A faire
+Boutique API;Info Mon Box;GET informations box actuel (equipements, loyer, statut);Haute;1;Jour 5;A faire
+Boutique API;Liste Boxes Disponibles;GET tous les boxes avec statut, loyer, filtres;Moyenne;1.5;Jour 5;A faire
+Boutique API;Demande Changement Box;POST demande avec motif, GET historique demandes;Moyenne;1.5;Jour 5;A faire
+Boutique API;Signalement Probleme;POST signalement avec photos/urgence, GET liste/suivi;Moyenne;2;Jour 5;A faire
+Boutique API;Demande Resiliation;POST demande resiliation, GET etat procedure;Moyenne;1.5;Jour 5;A faire
+Boutique API;CRUD Produits;GET/POST/PUT/DELETE produits avec images, categories;Haute;3;Jour 5;A faire
+Boutique API;CRUD Vendeurs;GET/POST/PUT/DELETE vendeurs, droits, stats performances;Haute;2.5;Jour 5;A faire
+Boutique API;Gestion Stocks FIFO;Implementation methode FIFO pour gestion stocks;Haute;2.5;Jour 6;A faire
+Boutique API;Gestion Stocks CMUP;Implementation methode CMUP pour gestion stocks;Haute;2.5;Jour 6;A faire
+Boutique API;Mouvements Stock;GET historique mouvements, POST inventaire, alertes stock min;Haute;2;Jour 6;A faire
+Boutique API;Landing Page Boutique;GET/PUT landing page, POST/DELETE images, config site externe;Moyenne;2;Jour 6;A faire
+Boutique API;CRUD Coupons;GET/POST/PUT/DELETE coupons, PUT activer/desactiver;Haute;2.5;Jour 6;A faire
+Boutique API;Stats Coupons;GET statistiques utilisations, historique par coupon;Moyenne;1.5;Jour 6;A faire
+Boutique API;CRUD Promotions;GET/POST/PUT/DELETE promotions, PUT programmer;Moyenne;2;Jour 6;A faire
+;;PHASE 6 - API CLIENT;;;Jour 7;
+Client API;Catalogue Produits;GET produits par boutique avec filtres;Haute;1.5;Jour 7;A faire
+Client API;Passer Commande;POST commande avec livraison, calcul total avec coupons;Haute;3;Jour 7;A faire
+Client API;Reservation Produit;POST reservation (paiement anticipe ou a la recuperation);Haute;2.5;Jour 7;A faire
+Client API;Suivi Commande;GET suivi etat livraison en temps reel;Moyenne;1.5;Jour 7;A faire
+Client API;Historique Achats;GET historique commandes et reservations;Haute;1.5;Jour 7;A faire
+Client API;Validation Coupon;POST valider un code promo, appliquer reduction;Moyenne;1.5;Jour 7;A faire
+;;PHASE 7 - TESTS & FINALISATION;;;Jour 7;
+Tests;Tests Unitaires;Tests des principales fonctionnalites API;Moyenne;2;Jour 7;A faire
+Tests;Tests Integration;Tests des flux complets (commande, reservation);Moyenne;1.5;Jour 7;A faire
+Finalisation;Documentation API;Documentation des endpoints (Swagger/Postman);Basse;1;Jour 7;A faire
+;;;;;;
+;;RECAPITULATIF;;;
+;TOTAL HEURES ESTIMEES;;;110;;
+;JOURS DISPONIBLES;;;7;;
+;HEURES PAR JOUR (24h - 8h sommeil);;;16;;
+;MARGE DE SECURITE;;;2 heures;;
