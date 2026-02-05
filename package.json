@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/LucioRabemiafara/m1p13mean-Eldy-Lucio#readme",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "body-parser": "^2.2.2",
     "cors": "^2.8.6",
     "dotenv": "^17.2.3",

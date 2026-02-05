@@ -9,22 +9,34 @@
 
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { getDb } = require('../../utils/config/db') 
-const { validateUser, validateLogin } = require('../validators/user.validator')
+const mongoose = require('mongoose');
 
-const {validateLogin,validateUser, roles} = require('../../utils/validators/userValidator')
+// const { getDb } = require('../../utils/config/db');
+
+
+const MONGODB_URI = process.env.MONGODB_URI;
+
+
+const {validateLogin,validateUser, roles} = require('../../utils/validators/userValidator');
+const userSchema = require('../../models/User');
 
 const login = async (email, password) => {
     try {
-        const db = getDb();
-        
+        // const db = getDb() ;
         const errors = validateLogin({ email, password });
         if (errors.length > 0) {
             throw { status: 400, errors };
         }
 
-        const user = await db.collection('users').findOne({ email });
-        if (!user || !(await bcrypt.compare(password, user.password)) || user.role !== roles.admin ) {
+        console.log('🔌 Connexion à MongoDB...');
+        await mongoose.connect(MONGODB_URI);
+        console.log('✅ Connecté à MongoDB');
+        const User = userSchema;
+
+        const user = await User.findOne({ email : email }) // db.collection('users').findOne({ email });
+        console.log(user);
+        
+        if (!user || !(await bcrypt.compare(password, user.motDePasse)) || user.role !== roles.admin ) {
             throw { status: 401, error: 'Identifiants invalides' };
         }
 

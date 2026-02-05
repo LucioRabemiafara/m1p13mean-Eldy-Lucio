@@ -1,9 +1,17 @@
 const express = require('express')
 
+const routes = require('./routes/adminAuth');
+
+
 const app = express()
 
 app.use(express.json())
 
+app.use('/api', routes);
+
+app.use('/teste',async(req,res)=>{
+  res.status(200).json({message : "valide"});
+})
 
 // 404 - Route non trouvée
 app.use((req, res, next) => {
@@ -28,5 +36,7 @@ app.use((err, req, res, next) => {
     ...(isDev && { stack: err.stack }) 
   });
 });
+
+
 
 module.exports = app
