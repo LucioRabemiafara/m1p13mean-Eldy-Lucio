@@ -1,13 +1,15 @@
 const express = require('express')
 
-const routes = require('./routes/adminAuth');
+const routes_auth = require('./routes/adminAuth');
 
 
 const app = express()
 
 app.use(express.json())
 
-app.use('/api', routes);
+app.use('/api/auth/login', routes_auth);
+
+//app.use
 
 app.use('/teste',async(req,res)=>{
   res.status(200).json({message : "valide"});

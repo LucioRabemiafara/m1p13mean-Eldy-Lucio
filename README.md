@@ -245,8 +245,17 @@ npm start
 ## API Endpoints
 
 ### Authentification
-- `POST /api/auth/register` - Inscription
-- `POST /api/auth/login` - Connexion
+- `POST /api/auth/login/admin` - Connexion admin
+- `POST /api/auth/login/boutique` - Connexion boutique
+- `POST /api/auth/login/acheteur` - Connexion acheteur
+
+- `body` :
+```json 
+  {
+    "email" : "admin@demo.com",
+    "password" : "Test123456"
+  }
+```
 
 ### Admin
 - `GET/PUT /api/admin/landing-page` - Gestion landing page
