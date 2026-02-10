@@ -1,25 +1,41 @@
 const User = require('./User');
+const Shop = require('./Shop');
+const Product = require('./Product');
+const Category = require('./Category');
+const Order = require('./Order');
+const Promotion = require('./Promotion');
+const Cart = require('./Cart');
+const Ticket = require('./Ticket');
+const Settings = require('./Settings');
+const Notification = require('./Notification');
+const VendorRequest = require('./VendorRequest');
+const StockMovement = require('./StockMovement');
 const Box = require('./Box');
-const Boutique = require('./Boutique');
-const Produit = require('./Produit');
-const Vendeur = require('./Vendeur');
-const Stock = require('./Stock');
-const Commande = require('./Commande');
-const Reservation = require('./Reservation');
+const RentPayment = require('./RentPayment');
+const ShopRequest = require('./ShopRequest');
 const LandingPage = require('./LandingPage');
-const Mouvement = require('./Mouvement');
-const PaiementLoyer = require('./PaiementLoyer');
+const Seller = require('./Seller');
+const Reservation = require('./Reservation');
+const Coupon = require('./Coupon');
 
 module.exports = {
   User,
+  Shop,
+  Product,
+  Category,
+  Order,
+  Promotion,
+  Cart,
+  Ticket,
+  Settings,
+  Notification,
+  VendorRequest,
+  StockMovement,
   Box,
-  Boutique,
-  Produit,
-  Vendeur,
-  Stock,
-  Commande,
-  Reservation,
+  RentPayment,
+  ShopRequest,
   LandingPage,
-  Mouvement,
-  PaiementLoyer
+  Seller,
+  Reservation,
+  Coupon
 };
