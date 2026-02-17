@@ -1,6 +1,9 @@
 const User = require('../models/User');
 const Shop = require('../models/Shop'); // Still needed for getMe and login
+const db = require('../config/db');
+
 const { generateTokenPair, verifyRefreshToken } = require('../config/jwt');
+
 const { generateResetToken, hashToken } = require('../utils/helpers');
 const emailService = require('../services/email.service');
 
@@ -77,6 +80,9 @@ const login = async (req, res) => {
     const { email, password } = req.body;
 
     // Find user with password
+
+
+
     const user = await User.findByEmailWithPassword(email.toLowerCase());
 
     if (!user) {

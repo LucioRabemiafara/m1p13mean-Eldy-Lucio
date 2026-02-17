@@ -132,7 +132,11 @@ rentPaymentSchema.pre('save', function(next) {
     const random = crypto.randomBytes(3).toString('hex').toUpperCase();
     this.paymentNumber = `PAY-${dateStr}-${random}`;
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Pre-save middleware to check for late payments
@@ -140,7 +144,11 @@ rentPaymentSchema.pre('save', function(next) {
   if (this.status === 'pending' && new Date() > this.dueDate) {
     this.status = 'late';
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 /**

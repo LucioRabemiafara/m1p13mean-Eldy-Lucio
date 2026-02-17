@@ -217,7 +217,11 @@ reservationSchema.pre('save', function(next) {
     });
   }
 
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 /**

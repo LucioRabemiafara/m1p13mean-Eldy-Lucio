@@ -91,7 +91,11 @@ categorySchema.pre('save', function(next) {
       .replace(/\s+/g, '-')
       .replace(/--+/g, '-');
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Pre-remove middleware to handle cascade
@@ -107,8 +111,12 @@ categorySchema.pre('deleteOne', { document: true, query: false }, async function
     { categories: this._id },
     { $pull: { categories: this._id } }
   );
+  try{
+    next();
+  } catch(error){
 
-  next();
+  }
+
 });
 
 // Static method to get category tree

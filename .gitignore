@@ -140,3 +140,4 @@ vite.config.ts.timestamp-*
 githubtoken
 TODO_LIST.csv
 .env.example
+seed

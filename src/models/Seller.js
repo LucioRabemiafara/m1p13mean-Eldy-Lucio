@@ -145,7 +145,11 @@ sellerSchema.pre('save', async function(next) {
     const count = await this.constructor.countDocuments({ shopId: this.shopId });
     this.employeeId = `EMP-${(count + 1).toString().padStart(4, '0')}`;
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 /**

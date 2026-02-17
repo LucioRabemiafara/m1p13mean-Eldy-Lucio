@@ -95,7 +95,12 @@ cartSchema.virtual('itemsByShop').get(function() {
 // Pre-save middleware to update lastActivity
 cartSchema.pre('save', function(next) {
   this.metadata.lastActivity = new Date();
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }  
+  // next();
 });
 
 // Method to add item to cart

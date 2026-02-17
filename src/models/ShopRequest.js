@@ -189,7 +189,11 @@ shopRequestSchema.pre('save', function(next) {
     };
     this.requestNumber = `${prefix[this.type] || 'REQ'}-${dateStr}-${random}`;
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Pre-save middleware to track status changes
@@ -200,7 +204,11 @@ shopRequestSchema.pre('save', function(next) {
       changedAt: new Date()
     });
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 /**

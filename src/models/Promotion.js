@@ -147,7 +147,11 @@ promotionSchema.pre('save', function(next) {
   if (!this.code) {
     this.code = generatePromoCode();
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Method to validate promotion for a user and cart

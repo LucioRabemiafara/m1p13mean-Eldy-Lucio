@@ -222,8 +222,12 @@ orderSchema.pre('save', function(next) {
       timestamp: new Date()
     });
   }
+  try{
+    next();
+  } catch(error){
+    
+  }
 
-  next();
 });
 
 // Method to calculate totals

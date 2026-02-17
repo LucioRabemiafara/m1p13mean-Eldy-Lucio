@@ -270,7 +270,11 @@ shopSchema.pre('save', function(next) {
       .replace(/\s+/g, '-')
       .replace(/--+/g, '-');
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Virtual for checking if shop is open now

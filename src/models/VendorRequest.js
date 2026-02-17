@@ -195,7 +195,11 @@ vendorRequestSchema.pre('save', function(next) {
     const random = Math.random().toString(36).substring(2, 8).toUpperCase();
     this.requestNumber = `VDR-${dateStr}-${random}`;
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Method to add message

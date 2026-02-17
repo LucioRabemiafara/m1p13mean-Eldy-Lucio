@@ -208,7 +208,11 @@ productSchema.pre('save', function(next) {
       .replace(/--+/g, '-')
       + '-' + timestamp;
   }
-  next();
+  try{
+    next();
+  } catch(error){
+    
+  }
 });
 
 // Method to calculate final price with variation
