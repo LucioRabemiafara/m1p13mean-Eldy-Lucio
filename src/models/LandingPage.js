@@ -233,7 +233,6 @@ landingPageSchema.index({ isPublished: 1 });
 
 // Compound index to ensure only one platform landing page
 landingPageSchema.index(
-  { type: 1 },
   { unique: true, partialFilterExpression: { type: 'platform' } }
 );
 

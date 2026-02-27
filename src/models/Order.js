@@ -192,7 +192,9 @@ orderSchema.index({ 'payment.status': 1 });
 // Virtual for grouped items by shop
 orderSchema.virtual('itemsByShop').get(function() {
   const grouped = {};
-
+  if(this.items === undefined){
+    return [];
+  }
   this.items.forEach(item => {
     const shopId = item.shopId.toString();
     if (!grouped[shopId]) {

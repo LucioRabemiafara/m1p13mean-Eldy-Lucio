@@ -99,7 +99,6 @@ rentPaymentSchema.index({ shopId: 1, 'period.year': -1, 'period.month': -1 });
 rentPaymentSchema.index({ boxId: 1 });
 rentPaymentSchema.index({ status: 1 });
 rentPaymentSchema.index({ dueDate: 1 });
-rentPaymentSchema.index({ paymentNumber: 1 });
 rentPaymentSchema.index({ 'period.year': 1, 'period.month': 1 });
 
 // Virtual for period label
@@ -155,7 +154,7 @@ rentPaymentSchema.pre('save', function(next) {
  * Validate payment
  * @param {ObjectId} userId - User validating the payment
  */
-rentPaymentSchema.methods.validate = function(userId) {
+rentPaymentSchema.methods.validatePayment = function(userId) {
   if (this.status !== 'pending' && this.status !== 'late') {
     throw new Error('Ce paiement ne peut pas être validé.');
   }
