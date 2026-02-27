@@ -22,8 +22,6 @@ const getDashboard = async (req, res) => {
     const [
       totalUsers,
       totalShops,
-      totalProducts,
-      totalOrders,
       orderStats,
       recentOrders,
       pendingShops,
@@ -33,14 +31,12 @@ const getDashboard = async (req, res) => {
     ] = await Promise.all([
       User.countDocuments({ role: 'client' }),
       Shop.countDocuments({ status: 'approved' }),
-      Product.countDocuments({ isActive: true }),
-      Order.countDocuments(),
-      Order.getAnalytics(null, period),
+      Order.getAnalytics(null, period)|| [],
       Order.find()
         .sort({ createdAt: -1 })
         .limit(5)
         .populate('userId', 'firstName lastName email')
-        .select('orderNumber total status createdAt'),
+        .select('orderNumber total status createdAt')|| [],
       Shop.countDocuments({ status: 'pending' }),
       Ticket.countDocuments({ status: { $in: ['open', 'in_progress'] } }),
       Order.aggregate([
@@ -78,7 +74,7 @@ const getDashboard = async (req, res) => {
             ordersCount: 1
           }
         }
-      ]),
+      ]) || [],
       Order.aggregate([
         {
           $match: {
@@ -94,17 +90,14 @@ const getDashboard = async (req, res) => {
           }
         },
         { $sort: { _id: 1 } }
-      ])
+      ]) || []
     ]);
-
-    res.json({
+    const data = {
       success: true,
       data: {
         overview: {
           totalUsers,
           totalShops,
-          totalProducts,
-          totalOrders,
           pendingShops,
           openTickets
         },
@@ -118,7 +111,9 @@ const getDashboard = async (req, res) => {
         topShops,
         revenueByDay
       }
-    });
+    }
+    console.log(JSON.stringify(data));
+    res.json(data);
   } catch (error) {
     console.error('Dashboard error:', error);
     res.status(500).json({
@@ -616,12 +611,14 @@ const getTransactions = async (req, res) => {
  */
 const getUsers = async (req, res) => {
   try {
+
     const { page, limit, skip } = getPagination(req.query.page, req.query.limit);
-    const { role, search, isActive } = req.query;
+    const { search } = req.query;
 
     const filter = {};
-    if (role) filter.role = role;
-    if (isActive !== undefined) filter.isActive = isActive === 'true';
+    // if (role) filter.role = role;
+    // if (isActive !== undefined) filter.isActive = isActive === 'true';
+    filter.role = 'client';
     if (search) {
       filter.$or = [
         { email: { $regex: search, $options: 'i' } },
