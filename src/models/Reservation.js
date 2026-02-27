@@ -144,7 +144,6 @@ const reservationSchema = new mongoose.Schema({
 // Indexes
 reservationSchema.index({ userId: 1, createdAt: -1 });
 reservationSchema.index({ shopId: 1, status: 1 });
-reservationSchema.index({ reservationNumber: 1 });
 reservationSchema.index({ status: 1 });
 reservationSchema.index({ 'pickupDetails.scheduledDate': 1 });
 reservationSchema.index({ expiresAt: 1 });

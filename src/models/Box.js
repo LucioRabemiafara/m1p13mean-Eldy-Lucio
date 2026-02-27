@@ -144,7 +144,6 @@ const boxSchema = new mongoose.Schema({
 });
 
 // Indexes
-boxSchema.index({ name: 1 });
 boxSchema.index({ 'location.floor': 1 });
 boxSchema.index({ 'location.zone': 1 });
 boxSchema.index({ 'availability.status': 1 });

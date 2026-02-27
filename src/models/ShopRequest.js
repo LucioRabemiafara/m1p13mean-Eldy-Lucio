@@ -138,7 +138,6 @@ const shopRequestSchema = new mongoose.Schema({
 shopRequestSchema.index({ shopId: 1, createdAt: -1 });
 shopRequestSchema.index({ type: 1 });
 shopRequestSchema.index({ status: 1 });
-shopRequestSchema.index({ requestNumber: 1 });
 shopRequestSchema.index({ 'problemReport.urgency': 1 });
 shopRequestSchema.index({ createdAt: -1 });
 
