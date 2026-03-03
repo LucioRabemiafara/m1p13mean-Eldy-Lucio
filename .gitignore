@@ -142,6 +142,4 @@ vite.config.ts.timestamp-*
 githubtoken
 TODO_LIST.csv
 .env.example
-
-# Seed data
-seed
+data_debeug

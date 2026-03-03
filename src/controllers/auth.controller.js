@@ -225,7 +225,7 @@ const logout = async (req, res) => {
   try {
     // Clear refresh token
     await User.findByIdAndUpdate(req.user._id, { refreshToken: null });
-
+    console.log("OK log");
     res.json({
       success: true,
       message: 'Déconnexion réussie.'

@@ -225,7 +225,7 @@ const getShopRequests = async (req, res) => {
   try {
     const shopId = req.user.shopId;
     const { type, status } = req.query;
-    const { page, limit } = getPagination(req.query.page, req.query.limit);
+    const { page, limit } = getPagination(req.query.page, req.query.limit);    
 
     const result = await ShopRequest.getShopRequests(shopId, {
       page,
@@ -345,6 +345,20 @@ const getAllRequests = async (req, res) => {
     if (status) filter.status = status;
     if (shopId) filter.shopId = shopId;
 
+    const count_attente = await ShopRequest.countDocuments({ status : 'pending' });
+    const count_encour = await ShopRequest.countDocuments({ status : 'in_review' });
+    const count_approved = await ShopRequest.countDocuments({ status : 'approved' });
+    const count_rejected = await ShopRequest.countDocuments({ status : 'rejected' });
+    const count_completed = await ShopRequest.countDocuments({ status : 'completed' });
+
+    const stats = {
+      pending : count_attente,
+      in_review : count_encour,
+      approved : count_approved,
+      rejected : count_rejected,
+      completed : count_completed
+    };    
+
     const [requests, total] = await Promise.all([
       ShopRequest.find(filter)
         .populate('shopId', 'name logo')
@@ -363,7 +377,8 @@ const getAllRequests = async (req, res) => {
       data: {
         requests,
         pagination: buildPaginationResponse(total, page, limit)
-      }
+      },
+      stats: stats
     });
   } catch (error) {
     console.error('Get all requests error:', error);

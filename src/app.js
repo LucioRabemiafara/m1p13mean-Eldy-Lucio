@@ -5,7 +5,6 @@ const http = require('http');
 const cors = require('cors');
 
 require('dotenv').config();
-// const routes_auth = require('./routes/adminAuth');
 
 const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');

@@ -5,6 +5,8 @@ const Order = require('../models/Order');
 const Category = require('../models/Category');
 const Ticket = require('../models/Ticket');
 const Settings = require('../models/Settings');
+const RentPayment = require('../models/RentPayment');
+
 const { getPagination, buildPaginationResponse, getDateRange } = require('../utils/helpers');
 const emailService = require('../services/email.service');
 
@@ -18,100 +20,92 @@ const getDashboard = async (req, res) => {
     const { period = 'month' } = req.query;
     const { startDate, endDate } = getDateRange(period);
 
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1; // getMonth() commence à 0
+    const currentYear = now.getFullYear();
+
     // Get statistics in parallel
     const [
       totalUsers,
       totalShops,
-      orderStats,
-      recentOrders,
+      pendingShops_count,
       pendingShops,
       openTickets,
-      topShops,
-      revenueByDay
+      totalRent,
+      totalRentMonth,
     ] = await Promise.all([
       User.countDocuments({ role: 'client' }),
+
       Shop.countDocuments({ status: 'approved' }),
-      Order.getAnalytics(null, period)|| [],
-      Order.find()
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .populate('userId', 'firstName lastName email')
-        .select('orderNumber total status createdAt')|| [],
+
       Shop.countDocuments({ status: 'pending' }),
+
+      Shop.find({status: 'pending'}),
+
       Ticket.countDocuments({ status: { $in: ['open', 'in_progress'] } }),
-      Order.aggregate([
+
+      RentPayment.aggregate([
         {
           $match: {
-            createdAt: { $gte: startDate, $lte: endDate },
-            'payment.status': 'completed'
+            status: 'validated',
+            'period.year': 2026
           }
         },
-        { $unwind: '$items' },
         {
           $group: {
-            _id: '$items.shopId',
-            totalRevenue: { $sum: '$items.total' },
-            ordersCount: { $sum: 1 }
+            _id: '$period.month',
+            totalPaid: { $sum: '$amount' }
           }
         },
-        { $sort: { totalRevenue: -1 } },
-        { $limit: 5 },
         {
-          $lookup: {
-            from: 'shops',
-            localField: '_id',
-            foreignField: '_id',
-            as: 'shop'
+          $sort: { _id: 1 }
+        }
+      ]),
+
+      RentPayment.aggregate([
+        {
+          $match: {
+            status: 'validated',
+            'period.month': currentMonth,
+            'period.year': currentYear
           }
         },
-        { $unwind: '$shop' },
+        {
+          $group: {
+            _id: null,
+            totalPaid: { $sum: '$amount' },
+            paymentsCount: { $sum: 1 }
+          }
+        },
         {
           $project: {
-            shopId: '$_id',
-            name: '$shop.name',
-            logo: '$shop.logo',
-            totalRevenue: 1,
-            ordersCount: 1
+            _id: 0,
+            totalPaid: 1,
+            paymentsCount: 1
           }
         }
-      ]) || [],
-      Order.aggregate([
-        {
-          $match: {
-            createdAt: { $gte: startDate, $lte: endDate },
-            'payment.status': 'completed'
-          }
-        },
-        {
-          $group: {
-            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-            revenue: { $sum: '$total' },
-            orders: { $sum: 1 }
-          }
-        },
-        { $sort: { _id: 1 } }
-      ]) || []
+      ])
+
     ]);
+
+
     const data = {
       success: true,
       data: {
         overview: {
           totalUsers,
           totalShops,
-          pendingShops,
-          openTickets
+          pendingShops_count,
+          openTickets,
+          totalRent : totalRent[0].totalPaid || 0 ,
+          totalRentMonth : totalRentMonth[0].totalPaid || 0
         },
-        sales: {
-          totalRevenue: orderStats.totalRevenue,
-          totalOrders: orderStats.totalOrders,
-          avgOrderValue: orderStats.avgOrderValue,
-          period
-        },
-        recentOrders,
-        topShops,
-        revenueByDay
+        boutique_attente : {
+
+        }
       }
     }
+
     console.log(JSON.stringify(data));
     res.json(data);
   } catch (error) {
@@ -141,15 +135,17 @@ const getShops = async (req, res) => {
         { 'contact.email': { $regex: search, $options: 'i' } }
       ];
     }
-
-    const [shops, total] = await Promise.all([
+    'pending', 'approved', 'suspended', 'rejected'
+    const [shops, total,attent,approved,suspended] = await Promise.all([
       Shop.find(filter)
         .populate('ownerId', 'firstName lastName email phone')
-        .populate('category', 'name')
         .sort(sort)
         .skip(skip)
         .limit(limit),
-      Shop.countDocuments(filter)
+      Shop.countDocuments(),
+      Shop.countDocuments({status : 'pending' }),
+      Shop.countDocuments({status : 'approved' }),
+      Shop.countDocuments({status : 'suspended' }),
     ]);
 
     res.json({
@@ -157,9 +153,13 @@ const getShops = async (req, res) => {
       data: {
         shops,
         pagination: buildPaginationResponse(total, page, limit)
+      },
+      stats : {
+        attent:attent,approved:approved,suspended:suspended,total:total
       }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       success: false,
       message: 'Erreur lors de la récupération des boutiques.'
