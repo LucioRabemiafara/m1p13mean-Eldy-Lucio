@@ -1,7 +1,7 @@
 {
   "name": "m1p13mean-eldy-lucio",
   "version": "1.0.0",
-  "description": "Site de gestion centre commercial",
+  "description": "API de gestion centre commercial",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

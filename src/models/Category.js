@@ -71,9 +71,9 @@ categorySchema.virtual('children', {
 });
 
 // Virtual for checking if has children
-categorySchema.virtual('hasChildren').get(function() {
-  return this.children && this.children.length > 0;
-});
+// categorySchema.virtual('hasChildren').get(function() {
+//   return this.children && this.children.length > 0;
+// });
 
 // Virtual for full path (breadcrumb)
 categorySchema.virtual('path').get(function() {

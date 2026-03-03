@@ -6,7 +6,7 @@ const {
   getWelcome
 } = require('../controllers/chatbot.controller');
 
-// Public routes
+
 router.post('/message', sendMessage);
 router.get('/faq', getFAQ);
 router.get('/welcome', getWelcome);
