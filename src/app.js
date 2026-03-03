@@ -28,10 +28,27 @@ const chatbotRoutes = require('./routes/chatbot.routes');
 
 const app = express()
 
+// app.use(cors({
+//   origin: process.env.FRONTEND_URL || 'https://m1p13mean-eldy-lucio.netlify.app',
+//   credentials: true
+// }));
+
+const allowedOrigins = [
+  'https://m1p13mean-eldy-lucio.netlify.app'
+];
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'https://m1p13mean-eldy-lucio.netlify.app',
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true
 }));
+
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
