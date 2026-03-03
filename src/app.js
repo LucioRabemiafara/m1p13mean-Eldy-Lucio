@@ -29,7 +29,7 @@ const chatbotRoutes = require('./routes/chatbot.routes');
 const app = express()
 
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:4200',
+  origin: process.env.FRONTEND_URL || 'https://m1p13mean-eldy-lucio.netlify.app',
   credentials: true
 }));
 app.use(express.json());
