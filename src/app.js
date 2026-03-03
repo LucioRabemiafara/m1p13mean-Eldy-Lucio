@@ -34,7 +34,8 @@ const app = express()
 // }));
 
 const allowedOrigins = [
-  'https://m1p13mean-eldy-lucio.netlify.app'
+  'https://m1p13mean-eldy-lucio.netlify.app',
+  'http://localhost:4200'
 ];
 
 app.use(cors({
