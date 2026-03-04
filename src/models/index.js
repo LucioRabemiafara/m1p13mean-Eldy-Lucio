@@ -17,6 +17,7 @@ const LandingPage = require('./LandingPage');
 const Seller = require('./Seller');
 const Reservation = require('./Reservation');
 const Coupon = require('./Coupon');
+const CategoryProduct = require('./CategoryProduct');
 
 module.exports = {
   User,
@@ -37,5 +38,6 @@ module.exports = {
   LandingPage,
   Seller,
   Reservation,
-  Coupon
+  Coupon,
+  CategoryProduct
 };

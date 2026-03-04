@@ -25,6 +25,7 @@ const { clientRouter: reservationClientRoutes, shopRouter: reservationShopRoutes
 const { publicRouter: couponPublicRoutes, shopRouter: couponShopRoutes, adminRouter: couponAdminRoutes } = require('./routes/coupon.routes');
 const posRoutes = require('./routes/pos.routes');
 const chatbotRoutes = require('./routes/chatbot.routes');
+const categoryProductRoutes = require('./routes/categoryProduct.routes');
 
 const app = express()
 
@@ -72,6 +73,7 @@ app.use('/api/admin/rent-payments', rentPaymentAdminRoutes);
 app.use('/api/admin/shop-requests', shopRequestAdminRoutes);
 app.use('/api/admin/landing', landingAdminRoutes);
 app.use('/api/admin/coupons', couponAdminRoutes);
+app.use('/api/admin/category-products', categoryProductRoutes);
 
 // Mall management routes - Shop
 app.use('/api/shop/rent-payments', rentPaymentShopRoutes);

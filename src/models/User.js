@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+// const validator = require('validator');
 
 const addressSchema = new mongoose.Schema({
   label: {
@@ -34,14 +35,23 @@ const addressSchema = new mongoose.Schema({
 }, { _id: true });
 
 const userSchema = new mongoose.Schema({
+  // email: {
+  //   type: String,
+  //   required: [true, 'Email is required'],
+  //   unique: true,
+  //   lowercase: true,
+  //   trim: true,
+  //   match: [/^[\p{L}0-9._-]+@[\p{L}0-9.-]+\.[a-zA-Z]{2,}$/,'Please provide a valid email']
+  //   // match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email']
+  // },
   email: {
-    type: String,
-    required: [true, 'Email is required'],
-    unique: true,
-    lowercase: true,
-    trim: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email']
-  },
+  type: String,
+  required: [true, 'Email is required'],
+  unique: true,
+  lowercase: true,
+  trim: true,
+  match: [/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Please provide a valid email']
+},
   password: {
     type: String,
     required: [true, 'Password is required'],

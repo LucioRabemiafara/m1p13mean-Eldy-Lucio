@@ -18,26 +18,6 @@ router.post('/categories', categoryValidation.create, adminController.createCate
 router.put('/categories/:id', mongoIdValidation(), adminController.updateCategory);
 router.delete('/categories/:id', mongoIdValidation(), adminController.deleteCategory);
 
-router.post('/categories/:id/image', mongoIdValidation(), ...uploadSingle('category'), async (req, res) => {
-  try {
-    const Category = require('../models/Category');
-    const category = await Category.findByIdAndUpdate(
-      req.params.id,
-      { image: `/uploads/categories/${req.file.filename}` },
-      { new: true }
-    );
-
-    res.json({
-      success: true,
-      data: { category }
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors du téléchargement de l\'image.'
-    });
-  }
-});
 router.get('/tickets', paginationValidation, adminController.getTickets);
 router.put('/tickets/:id', mongoIdValidation(), adminController.updateTicket);
 router.get('/settings', adminController.getSettings);

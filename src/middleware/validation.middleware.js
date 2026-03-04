@@ -99,6 +99,10 @@ const productValidation = {
       .optional()
       .isArray()
       .withMessage('Catégories doit être un tableau'),
+    body('categories.*')
+      .optional()
+      .isMongoId()
+      .withMessage('ID de catégorie invalide'),
     validate
   ],
 
@@ -202,10 +206,6 @@ const categoryValidation = {
       .optional()
       .isLength({ max: 500 })
       .withMessage('Description trop longue'),
-    body('parentId')
-      .optional()
-      .isMongoId()
-      .withMessage('ID parent invalide'),
     validate
   ]
 };
@@ -291,6 +291,59 @@ const mongoIdValidation = (paramName = 'id') => [
   validate
 ];
 
+// CategoryProduct validation rules
+const categoryProductValidation = {
+  add: [
+    body('categoryId')
+      .isMongoId()
+      .withMessage('ID catégorie invalide'),
+    body('productId')
+      .isMongoId()
+      .withMessage('ID produit invalide'),
+    body('order')
+      .optional()
+      .isInt({ min: 0 })
+      .withMessage('Ordre invalide'),
+    body('isFeatured')
+      .optional()
+      .isBoolean()
+      .withMessage('isFeatured doit être un booléen'),
+    validate
+  ],
+  update: [
+    body('order')
+      .optional()
+      .isInt({ min: 0 })
+      .withMessage('Ordre invalide'),
+    body('isFeatured')
+      .optional()
+      .isBoolean()
+      .withMessage('isFeatured doit être un booléen'),
+    validate
+  ],
+  bulk: [
+    body('productIds')
+      .isArray({ min: 1 })
+      .withMessage('productIds doit être un tableau non vide'),
+    body('productIds.*')
+      .isMongoId()
+      .withMessage('ID produit invalide'),
+    validate
+  ],
+  reorder: [
+    body('productOrders')
+      .isArray({ min: 1 })
+      .withMessage('productOrders doit être un tableau non vide'),
+    body('productOrders.*.productId')
+      .isMongoId()
+      .withMessage('ID produit invalide'),
+    body('productOrders.*.order')
+      .isInt({ min: 0 })
+      .withMessage('Ordre invalide'),
+    validate
+  ]
+};
+
 // Vendor request validation rules
 const vendorRequestValidation = {
   create: [
@@ -355,6 +408,7 @@ module.exports = {
   orderValidation,
   shopValidation,
   categoryValidation,
+  categoryProductValidation,
   promotionValidation,
   ticketValidation,
   paginationValidation,

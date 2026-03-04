@@ -72,11 +72,6 @@ L'administrateur dispose des droits de gestion globale du centre commercial :
   - Nouveaux signalements de problèmes
   - Demandes de résiliation reçues
 
-- **Suivi des Mouvements**
-  - Consulter l'historique des ventes par boutique
-  - Visualiser les statistiques des vendeurs
-  - Générer des rapports d'activité
-
 ### Boutique
 
 Chaque boutique dispose d'un **espace d'administration** pour gérer son activité de manière autonome :

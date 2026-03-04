@@ -3,6 +3,7 @@ const app = require('../../src/app');
 const Product = require('../../src/models/Product');
 const Shop = require('../../src/models/Shop');
 const Category = require('../../src/models/Category');
+const CategoryProduct = require('../../src/models/CategoryProduct');
 const User = require('../../src/models/User');
 const mongoose = require('mongoose');
 
@@ -10,6 +11,8 @@ describe('Products API', () => {
   let approvedShop;
   let pendingShop;
   let shopOwner;
+  let category1;
+  let category2;
 
   beforeEach(async () => {
     shopOwner = await User.create({
@@ -31,6 +34,9 @@ describe('Products API', () => {
       ownerId: shopOwner._id,
       status: 'pending'
     });
+
+    category1 = await Category.create({ name: 'Electronics', order: 1 });
+    category2 = await Category.create({ name: 'Fashion', order: 2 });
   });
 
   // ── GET /api/products ──
@@ -308,6 +314,79 @@ describe('Products API', () => {
     it('should return 400 for empty query', async () => {
       const res = await request(app).get('/api/products/search');
       expect(res.status).toBe(400);
+    });
+  });
+
+  // ── Category filtering ──
+  describe('Category Filtering', () => {
+    it('should filter products by category', async () => {
+      const product1 = await Product.create({
+        name: 'Electronics Product',
+        shopId: approvedShop._id,
+        basePrice: 100,
+        stock: 10
+      });
+      const product2 = await Product.create({
+        name: 'Fashion Product',
+        shopId: approvedShop._id,
+        basePrice: 50,
+        stock: 5
+      });
+
+      await CategoryProduct.create({ categoryId: category1._id, productId: product1._id });
+      await CategoryProduct.create({ categoryId: category2._id, productId: product2._id });
+
+      const res = await request(app).get(`/api/products?category=${category1._id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data.products).toHaveLength(1);
+      expect(res.body.data.products[0].name).toBe('Electronics Product');
+    });
+
+    it('should return empty array when no products in category', async () => {
+      await Product.create({
+        name: 'Uncategorized Product',
+        shopId: approvedShop._id,
+        basePrice: 100,
+        stock: 10
+      });
+
+      const res = await request(app).get(`/api/products?category=${category1._id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data.products).toHaveLength(0);
+    });
+
+    it('should include categories in product response', async () => {
+      const product = await Product.create({
+        name: 'Product With Categories',
+        shopId: approvedShop._id,
+        basePrice: 100,
+        stock: 10
+      });
+
+      await CategoryProduct.create({ categoryId: category1._id, productId: product._id });
+      await CategoryProduct.create({ categoryId: category2._id, productId: product._id });
+
+      const res = await request(app).get(`/api/products/${product._id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data.product.categories).toBeDefined();
+      expect(res.body.data.product.categories).toHaveLength(2);
+    });
+
+    it('should include categories in product list response', async () => {
+      const product = await Product.create({
+        name: 'Listed Product',
+        shopId: approvedShop._id,
+        basePrice: 100,
+        stock: 10
+      });
+
+      await CategoryProduct.create({ categoryId: category1._id, productId: product._id });
+
+      const res = await request(app).get('/api/products');
+      expect(res.status).toBe(200);
+      expect(res.body.data.products[0].categories).toBeDefined();
+      expect(res.body.data.products[0].categories).toHaveLength(1);
+      expect(res.body.data.products[0].categories[0].name).toBe('Electronics');
     });
   });
 });
