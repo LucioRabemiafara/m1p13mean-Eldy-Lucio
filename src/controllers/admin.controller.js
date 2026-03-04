@@ -279,19 +279,8 @@ const updateShopStatus = async (req, res) => {
  */
 const getCategories = async (req, res) => {
   try {
-    const { tree } = req.query;
-
-    if (tree === 'true') {
-      const categories = await Category.getTree();
-      return res.json({
-        success: true,
-        data: { categories }
-      });
-    }
-
     const categories = await Category.find()
-      .populate('parentId', 'name')
-      .sort({ order: 1, name: 1 });
+      .sort({ name: 1 });
 
     res.json({
       success: true,
@@ -312,14 +301,11 @@ const getCategories = async (req, res) => {
  */
 const createCategory = async (req, res) => {
   try {
-    const { name, description, parentId, order, isActive } = req.body;
+    const { name, description } = req.body;
 
     const category = await Category.create({
       name,
-      description,
-      parentId: parentId || null,
-      order: order || 0,
-      isActive: isActive !== false
+      description
     });
 
     res.status(201).json({
@@ -328,6 +314,7 @@ const createCategory = async (req, res) => {
       data: { category }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       success: false,
       message: 'Erreur lors de la création de la catégorie.'
@@ -342,7 +329,7 @@ const createCategory = async (req, res) => {
  */
 const updateCategory = async (req, res) => {
   try {
-    const allowedFields = ['name', 'description', 'parentId', 'order', 'isActive', 'image', 'icon', 'isFeatured'];
+    const allowedFields = ['name', 'description'];
     const updates = {};
 
     allowedFields.forEach(field => {
@@ -410,6 +397,7 @@ const deleteCategory = async (req, res) => {
       message: 'Catégorie supprimée.'
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       success: false,
       message: 'Erreur lors de la suppression de la catégorie.'

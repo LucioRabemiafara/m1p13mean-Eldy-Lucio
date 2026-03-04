@@ -2,9 +2,13 @@ const mongoose = require('mongoose');
 const Product = require('../../src/models/Product');
 const Shop = require('../../src/models/Shop');
 const User = require('../../src/models/User');
+const Category = require('../../src/models/Category');
+const CategoryProduct = require('../../src/models/CategoryProduct');
 
 describe('Product Model', () => {
   let shop;
+  let category1;
+  let category2;
 
   beforeEach(async () => {
     const owner = await User.create({
@@ -15,6 +19,8 @@ describe('Product Model', () => {
       role: 'shop'
     });
     shop = await Shop.create({ name: 'Test Shop', ownerId: owner._id, status: 'approved' });
+    category1 = await Category.create({ name: 'Electronics', order: 1 });
+    category2 = await Category.create({ name: 'Fashion', order: 2 });
   });
 
   describe('Schema Validation', () => {
@@ -308,6 +314,151 @@ describe('Product Model', () => {
 
       product.reduceStock(4, varId, optId);
       expect(product.variations[0].options[0].stock).toBe(6);
+    });
+  });
+
+  describe('Category Methods', () => {
+    it('getCategories should return empty array for product with no categories', async () => {
+      const product = await Product.create({
+        name: 'No Categories',
+        shopId: shop._id,
+        basePrice: 10
+      });
+
+      const categories = await product.getCategories();
+      expect(categories).toEqual([]);
+    });
+
+    it('setCategories should add categories to product', async () => {
+      const product = await Product.create({
+        name: 'With Categories',
+        shopId: shop._id,
+        basePrice: 10
+      });
+
+      await product.setCategories([category1._id, category2._id]);
+
+      const categories = await product.getCategories();
+      expect(categories).toHaveLength(2);
+      expect(categories.map(c => c.name)).toContain('Electronics');
+      expect(categories.map(c => c.name)).toContain('Fashion');
+    });
+
+    it('setCategories should replace existing categories', async () => {
+      const product = await Product.create({
+        name: 'Replace Categories',
+        shopId: shop._id,
+        basePrice: 10
+      });
+
+      await product.setCategories([category1._id, category2._id]);
+      await product.setCategories([category1._id]);
+
+      const categories = await product.getCategories();
+      expect(categories).toHaveLength(1);
+      expect(categories[0].name).toBe('Electronics');
+    });
+
+    it('setCategories with empty array should remove all categories', async () => {
+      const product = await Product.create({
+        name: 'Remove Categories',
+        shopId: shop._id,
+        basePrice: 10
+      });
+
+      await product.setCategories([category1._id]);
+      await product.setCategories([]);
+
+      const categories = await product.getCategories();
+      expect(categories).toHaveLength(0);
+    });
+
+    it('addToCategory should add product to a category', async () => {
+      const product = await Product.create({
+        name: 'Add To Category',
+        shopId: shop._id,
+        basePrice: 10
+      });
+
+      await product.addToCategory(category1._id, { order: 5, isFeatured: true });
+
+      const categoryProduct = await CategoryProduct.findOne({
+        productId: product._id,
+        categoryId: category1._id
+      });
+
+      expect(categoryProduct).not.toBeNull();
+      expect(categoryProduct.order).toBe(5);
+      expect(categoryProduct.isFeatured).toBe(true);
+    });
+
+    it('removeFromCategory should remove product from a category', async () => {
+      const product = await Product.create({
+        name: 'Remove From Category',
+        shopId: shop._id,
+        basePrice: 10
+      });
+
+      await product.addToCategory(category1._id);
+      await product.removeFromCategory(category1._id);
+
+      const categoryProduct = await CategoryProduct.findOne({
+        productId: product._id,
+        categoryId: category1._id
+      });
+
+      expect(categoryProduct).toBeNull();
+    });
+  });
+
+  describe('Static Methods with Categories', () => {
+    it('getByCategory should return products in a category', async () => {
+      const product1 = await Product.create({
+        name: 'Product 1',
+        shopId: shop._id,
+        basePrice: 10,
+        isActive: true
+      });
+
+      const product2 = await Product.create({
+        name: 'Product 2',
+        shopId: shop._id,
+        basePrice: 20,
+        isActive: true
+      });
+
+      await product1.addToCategory(category1._id, { order: 1 });
+      await product2.addToCategory(category1._id, { order: 2 });
+
+      const products = await Product.getByCategory(category1._id);
+      expect(products).toHaveLength(2);
+      expect(products[0].name).toBe('Product 1');
+      expect(products[1].name).toBe('Product 2');
+    });
+
+    it('getByCategory should respect pagination', async () => {
+      const product1 = await Product.create({ name: 'P1', shopId: shop._id, basePrice: 10, isActive: true });
+      const product2 = await Product.create({ name: 'P2', shopId: shop._id, basePrice: 10, isActive: true });
+      const product3 = await Product.create({ name: 'P3', shopId: shop._id, basePrice: 10, isActive: true });
+
+      await product1.addToCategory(category1._id, { order: 1 });
+      await product2.addToCategory(category1._id, { order: 2 });
+      await product3.addToCategory(category1._id, { order: 3 });
+
+      const products = await Product.getByCategory(category1._id, { page: 1, limit: 2 });
+      expect(products).toHaveLength(2);
+    });
+
+    it('getByCategory should only return active products', async () => {
+      const activeProduct = await Product.create({ name: 'Active', shopId: shop._id, basePrice: 10, isActive: true });
+      const inactiveProduct = await Product.create({ name: 'Inactive', shopId: shop._id, basePrice: 10, isActive: false });
+
+      await activeProduct.addToCategory(category1._id);
+      await inactiveProduct.addToCategory(category1._id);
+
+      const products = await Product.getByCategory(category1._id);
+      expect(products).toHaveLength(1);
+      expect(products[0].name).toBe('Active');
     });
   });
 });

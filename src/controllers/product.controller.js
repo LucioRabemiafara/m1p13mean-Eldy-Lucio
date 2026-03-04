@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const Shop = require('../models/Shop');
 const Category = require('../models/Category');
+const CategoryProduct = require('../models/CategoryProduct');
 const { getPagination, buildPaginationResponse } = require('../utils/helpers');
 
 /**
@@ -59,12 +60,26 @@ const getProducts = async (req, res) => {
     }
 
     if (category) {
-      // Include category and its descendants
+      // Get products for this category
       const categoryDoc = await Category.findById(category);
       if (categoryDoc) {
-        const descendants = await Category.getDescendants(category);
-        const categoryIds = [categoryDoc._id, ...descendants.map(d => d._id)];
-        filter.categories = { $in: categoryIds };
+        // Get product IDs from CategoryProduct
+        const categoryProducts = await CategoryProduct.find({
+          categoryId: categoryDoc._id
+        }).select('productId');
+        const productIds = categoryProducts.map(cp => cp.productId);
+        if (productIds.length > 0) {
+          filter._id = { $in: productIds };
+        } else {
+          // No products in this category
+          return res.json({
+            success: true,
+            data: {
+              products: [],
+              pagination: { total: 0, page: 1, limit, totalPages: 0 }
+            }
+          });
+        }
       }
     }
 
@@ -121,7 +136,6 @@ const getProducts = async (req, res) => {
     const [products, total] = await Promise.all([
       query
         .populate('shopId', 'name slug logo')
-        .populate('categories', 'name slug')
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -129,10 +143,24 @@ const getProducts = async (req, res) => {
       Product.countDocuments(filter)
     ]);
 
+    // Fetch categories for each product
+    const productIds = products.map(p => p._id);
+    const categoryProducts = await CategoryProduct.find({
+      productId: { $in: productIds }
+    }).populate('categoryId', 'name slug');
+
+    // Map categories to products
+    const productsWithCategories = products.map(product => {
+      const productCategories = categoryProducts
+        .filter(cp => cp.productId.toString() === product._id.toString())
+        .map(cp => cp.categoryId);
+      return { ...product, categories: productCategories };
+    });
+
     res.json({
       success: true,
       data: {
-        products,
+        products: productsWithCategories,
         pagination: buildPaginationResponse(total, page, limit)
       }
     });
@@ -154,7 +182,6 @@ const getProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id)
       .populate('shopId', 'name slug logo description contact hours address')
-      .populate('categories', 'name slug')
       .lean();
 
     if (!product) {
@@ -172,16 +199,33 @@ const getProduct = async (req, res) => {
       });
     }
 
+    // Get categories for this product
+    const categoryProducts = await CategoryProduct.find({ productId: product._id })
+      .populate('categoryId', 'name slug');
+    const categories = categoryProducts.map(cp => cp.categoryId);
+    product.categories = categories;
+
     // Increment view count
     await Product.findByIdAndUpdate(req.params.id, { $inc: { viewCount: 1 } });
 
-    // Get related products
+    // Get related products (same shop or same categories)
+    const categoryIds = categories.map(c => c._id);
+    let relatedProductIds = [];
+
+    if (categoryIds.length > 0) {
+      const relatedCategoryProducts = await CategoryProduct.find({
+        categoryId: { $in: categoryIds },
+        productId: { $ne: product._id }
+      }).select('productId').limit(20);
+      relatedProductIds = relatedCategoryProducts.map(cp => cp.productId);
+    }
+
     const relatedProducts = await Product.find({
       _id: { $ne: product._id },
       isActive: true,
       $or: [
         { shopId: product.shopId._id },
-        { categories: { $in: product.categories.map(c => c._id) } }
+        { _id: { $in: relatedProductIds } }
       ]
     })
       .populate('shopId', 'name slug logo')
@@ -212,7 +256,6 @@ const getProductBySlug = async (req, res) => {
   try {
     const product = await Product.findOne({ slug: req.params.slug })
       .populate('shopId', 'name slug logo description contact hours address status')
-      .populate('categories', 'name slug')
       .lean();
 
     if (!product || !product.isActive) {
@@ -228,6 +271,11 @@ const getProductBySlug = async (req, res) => {
         message: 'Produit non disponible.'
       });
     }
+
+    // Get categories for this product
+    const categoryProducts = await CategoryProduct.find({ productId: product._id })
+      .populate('categoryId', 'name slug');
+    product.categories = categoryProducts.map(cp => cp.categoryId);
 
     await Product.findByIdAndUpdate(product._id, { $inc: { viewCount: 1 } });
 
@@ -468,7 +516,6 @@ const getShop = async (req, res) => {
 
     const [products, totalProducts] = await Promise.all([
       Product.find({ shopId: shop._id, isActive: true })
-        .populate('categories', 'name')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -476,11 +523,25 @@ const getShop = async (req, res) => {
       Product.countDocuments({ shopId: shop._id, isActive: true })
     ]);
 
+    // Fetch categories for each product
+    const productIds = products.map(p => p._id);
+    const categoryProducts = await CategoryProduct.find({
+      productId: { $in: productIds }
+    }).populate('categoryId', 'name slug');
+
+    // Map categories to products
+    const productsWithCategories = products.map(product => {
+      const productCategories = categoryProducts
+        .filter(cp => cp.productId.toString() === product._id.toString())
+        .map(cp => cp.categoryId);
+      return { ...product, categories: productCategories };
+    });
+
     res.json({
       success: true,
       data: {
         shop,
-        products,
+        products: productsWithCategories,
         pagination: buildPaginationResponse(totalProducts, page, limit)
       }
     });
@@ -499,27 +560,15 @@ const getShop = async (req, res) => {
  */
 const getCategories = async (req, res) => {
   try {
-    const { tree, featured } = req.query;
-
-    if (tree === 'true') {
-      const categories = await Category.getTree();
-      return res.json({
-        success: true,
-        data: { categories }
-      });
-    }
-
-    const filter = { isActive: true };
-    if (featured === 'true') filter.isFeatured = true;
-
-    const categories = await Category.find(filter)
-      .sort({ order: 1, name: 1 });
+    const categories = await Category.find()
+      .sort({ name: 1 });
 
     res.json({
       success: true,
       data: { categories }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       success: false,
       message: 'Erreur lors de la récupération des catégories.'
@@ -535,8 +584,7 @@ const getCategories = async (req, res) => {
 const getCategory = async (req, res) => {
   try {
     const category = await Category.findOne({
-      slug: req.params.slug,
-      isActive: true
+      slug: req.params.slug
     });
 
     if (!category) {
@@ -546,21 +594,10 @@ const getCategory = async (req, res) => {
       });
     }
 
-    // Get category path (breadcrumbs)
-    const path = await Category.getPath(category._id);
-
-    // Get subcategories
-    const children = await Category.find({
-      parentId: category._id,
-      isActive: true
-    }).sort({ order: 1 });
-
     res.json({
       success: true,
       data: {
-        category,
-        path,
-        children
+        category
       }
     });
   } catch (error) {

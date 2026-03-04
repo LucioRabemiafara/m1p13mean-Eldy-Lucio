@@ -63,10 +63,6 @@ const productSchema = new mongoose.Schema({
   images: [{
     type: String
   }],
-  categories: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Category'
-  }],
   basePrice: {
     type: Number,
     required: [true, 'Base price is required'],
@@ -143,7 +139,6 @@ const productSchema = new mongoose.Schema({
 
 // Indexes
 productSchema.index({ shopId: 1 });
-productSchema.index({ categories: 1 });
 productSchema.index({ isActive: 1 });
 productSchema.index({ isFeatured: 1 });
 productSchema.index({ basePrice: 1 });
@@ -261,8 +256,17 @@ productSchema.methods.reduceStock = function(quantity, variationId, optionId) {
 };
 
 // Static method for search
-productSchema.statics.search = function(query, options = {}) {
+productSchema.statics.search = async function(query, options = {}) {
   const { page = 1, limit = 20, shopId, categoryId, minPrice, maxPrice, inStock, sort } = options;
+
+  let productIds = null;
+
+  // If categoryId is provided, get product IDs from CategoryProduct
+  if (categoryId) {
+    const CategoryProduct = mongoose.model('CategoryProduct');
+    const categoryProducts = await CategoryProduct.find({ categoryId }).select('productId');
+    productIds = categoryProducts.map(cp => cp.productId);
+  }
 
   const filter = {
     isActive: true,
@@ -270,7 +274,7 @@ productSchema.statics.search = function(query, options = {}) {
   };
 
   if (shopId) filter.shopId = shopId;
-  if (categoryId) filter.categories = categoryId;
+  if (productIds) filter._id = { $in: productIds };
   if (minPrice !== undefined) filter.basePrice = { ...filter.basePrice, $gte: minPrice };
   if (maxPrice !== undefined) filter.basePrice = { ...filter.basePrice, $lte: maxPrice };
 
@@ -286,8 +290,78 @@ productSchema.statics.search = function(query, options = {}) {
     .sort(sortObj)
     .skip((page - 1) * limit)
     .limit(limit)
-    .populate('shopId', 'name slug logo')
-    .populate('categories', 'name slug');
+    .populate('shopId', 'name slug logo');
+};
+
+// Static method to get products by category
+productSchema.statics.getByCategory = async function(categoryId, options = {}) {
+  const { page = 1, limit = 20, sort = 'order' } = options;
+
+  const CategoryProduct = mongoose.model('CategoryProduct');
+
+  let sortObj = { order: 1 };
+  if (sort === 'newest') sortObj = { createdAt: -1 };
+  if (sort === 'price_asc') sortObj = { 'productId.basePrice': 1 };
+  if (sort === 'price_desc') sortObj = { 'productId.basePrice': -1 };
+  if (sort === 'featured') sortObj = { isFeatured: -1, order: 1 };
+
+  const associations = await CategoryProduct.find({ categoryId })
+    .sort(sortObj)
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .populate({
+      path: 'productId',
+      match: { isActive: true },
+      populate: { path: 'shopId', select: 'name slug logo' }
+    });
+
+  return associations
+    .filter(a => a.productId !== null)
+    .map(a => ({
+      ...a.productId.toObject(),
+      categoryOrder: a.order,
+      isFeaturedInCategory: a.isFeatured
+    }));
+};
+
+// Method to get categories for this product
+productSchema.methods.getCategories = async function() {
+  const CategoryProduct = mongoose.model('CategoryProduct');
+  const associations = await CategoryProduct.find({ productId: this._id })
+    .populate('categoryId')
+    .sort({ order: 1 });
+
+  return associations.map(a => a.categoryId);
+};
+
+// Method to set categories for this product
+productSchema.methods.setCategories = async function(categoryIds) {
+  const CategoryProduct = mongoose.model('CategoryProduct');
+
+  // Remove existing associations
+  await CategoryProduct.deleteMany({ productId: this._id });
+
+  // Create new associations
+  if (categoryIds && categoryIds.length > 0) {
+    const associations = categoryIds.map((categoryId, index) => ({
+      categoryId,
+      productId: this._id,
+      order: index
+    }));
+    await CategoryProduct.insertMany(associations);
+  }
+};
+
+// Method to add to category
+productSchema.methods.addToCategory = async function(categoryId, options = {}) {
+  const CategoryProduct = mongoose.model('CategoryProduct');
+  return CategoryProduct.addProductToCategory(categoryId, this._id, options);
+};
+
+// Method to remove from category
+productSchema.methods.removeFromCategory = async function(categoryId) {
+  const CategoryProduct = mongoose.model('CategoryProduct');
+  return CategoryProduct.removeProductFromCategory(categoryId, this._id);
 };
 
 const Product = mongoose.model('Product', productSchema);

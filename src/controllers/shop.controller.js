@@ -2,6 +2,7 @@ const Shop = require('../models/Shop');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const Promotion = require('../models/Promotion');
+const CategoryProduct = require('../models/CategoryProduct');
 const { getPagination, buildPaginationResponse, getDateRange } = require('../utils/helpers');
 const { emitToUser } = require('../config/socket');
 
@@ -334,26 +335,48 @@ const getProducts = async (req, res) => {
         { sku: { $regex: search, $options: 'i' } }
       ];
     }
-    if (category) filter.categories = category;
+
+    // Filter by category using CategoryProduct
+    if (category) {
+      const categoryProducts = await CategoryProduct.find({ categoryId: category }).select('productId');
+      const productIds = categoryProducts.map(cp => cp.productId);
+      filter._id = { $in: productIds };
+    }
+
     if (isActive !== undefined) filter.isActive = isActive === 'true';
 
     const [products, total] = await Promise.all([
       Product.find(filter)
-        .populate('categories', 'name')
         .sort(sort)
         .skip(skip)
-        .limit(limit),
+        .limit(limit)
+        .lean(),
       Product.countDocuments(filter)
     ]);
+
+    // Fetch categories for each product
+    const productIds = products.map(p => p._id);
+    const categoryProducts = await CategoryProduct.find({
+      productId: { $in: productIds }
+    }).populate('categoryId', 'name slug');
+
+    // Map categories to products
+    const productsWithCategories = products.map(product => {
+      const productCategories = categoryProducts
+        .filter(cp => cp.productId.toString() === product._id.toString())
+        .map(cp => cp.categoryId);
+      return { ...product, categories: productCategories };
+    });
 
     res.json({
       success: true,
       data: {
-        products,
+        products: productsWithCategories,
         pagination: buildPaginationResponse(total, page, limit)
       }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       success: false,
       message: 'Erreur lors de la récupération des produits.'
@@ -371,7 +394,7 @@ const getProduct = async (req, res) => {
     const product = await Product.findOne({
       _id: req.params.id,
       shopId: req.user.shopId
-    }).populate('categories', 'name');
+    }).lean();
 
     if (!product) {
       return res.status(404).json({
@@ -379,6 +402,11 @@ const getProduct = async (req, res) => {
         message: 'Produit non trouvé.'
       });
     }
+
+    // Get categories for this product
+    const categoryProducts = await CategoryProduct.find({ productId: product._id })
+      .populate('categoryId', 'name slug');
+    product.categories = categoryProducts.map(cp => cp.categoryId);
 
     res.json({
       success: true,
@@ -399,22 +427,31 @@ const getProduct = async (req, res) => {
  */
 const createProduct = async (req, res) => {
   try {
+    const { categories, ...restData } = req.body;
     const productData = {
-      ...req.body,
+      ...restData,
       shopId: req.user.shopId
     };
 
     const product = await Product.create(productData);
+
+    // Add categories through CategoryProduct
+    if (categories && categories.length > 0) {
+      await product.setCategories(categories);
+    }
 
     // Update shop product count
     await Shop.findByIdAndUpdate(req.user.shopId, {
       $inc: { 'stats.totalProducts': 1 }
     });
 
+    // Get categories for response
+    const productCategories = await product.getCategories();
+
     res.status(201).json({
       success: true,
       message: 'Produit créé.',
-      data: { product }
+      data: { product: { ...product.toObject(), categories: productCategories } }
     });
   } catch (error) {
     console.error('Create product error:', error);
@@ -434,14 +471,15 @@ const updateProduct = async (req, res) => {
   try {
     const allowedFields = [
       'name', 'description', 'shortDescription', 'basePrice', 'compareAtPrice',
-      'categories', 'variations', 'stock', 'sku', 'barcode', 'weight',
+      'variations', 'stock', 'sku', 'barcode', 'weight',
       'dimensions', 'isActive', 'isFeatured', 'tags', 'images'
     ];
 
+    const { categories, ...restBody } = req.body;
     const updates = {};
     allowedFields.forEach(field => {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+      if (restBody[field] !== undefined) {
+        updates[field] = restBody[field];
       }
     });
 
@@ -458,10 +496,18 @@ const updateProduct = async (req, res) => {
       });
     }
 
+    // Update categories if provided
+    if (categories !== undefined) {
+      await product.setCategories(categories);
+    }
+
+    // Get categories for response
+    const productCategories = await product.getCategories();
+
     res.json({
       success: true,
       message: 'Produit mis à jour.',
-      data: { product }
+      data: { product: { ...product.toObject(), categories: productCategories } }
     });
   } catch (error) {
     res.status(500).json({
@@ -489,6 +535,9 @@ const deleteProduct = async (req, res) => {
         message: 'Produit non trouvé.'
       });
     }
+
+    // Delete CategoryProduct associations
+    await CategoryProduct.deleteMany({ productId: product._id });
 
     // Update shop product count
     await Shop.findByIdAndUpdate(req.user.shopId, {
@@ -994,23 +1043,22 @@ const getStats = async (req, res) => {
         },
         {
           $lookup: {
-            from: 'products',
+            from: 'categoryproducts',
             localField: 'items.productId',
-            foreignField: '_id',
-            as: 'product'
+            foreignField: 'productId',
+            as: 'categoryProduct'
           }
         },
-        { $unwind: '$product' },
-        { $unwind: '$product.categories' },
+        { $unwind: { path: '$categoryProduct', preserveNullAndEmptyArrays: true } },
         {
           $lookup: {
             from: 'categories',
-            localField: 'product.categories',
+            localField: 'categoryProduct.categoryId',
             foreignField: '_id',
             as: 'category'
           }
         },
-        { $unwind: '$category' },
+        { $unwind: { path: '$category', preserveNullAndEmptyArrays: true } },
         {
           $group: {
             _id: '$category._id',
@@ -1019,6 +1067,7 @@ const getStats = async (req, res) => {
             count: { $sum: '$items.quantity' }
           }
         },
+        { $match: { _id: { $ne: null } } },
         { $sort: { revenue: -1 } },
         { $limit: 10 }
       ]),
@@ -1136,6 +1185,9 @@ const duplicateProduct = async (req, res) => {
       });
     }
 
+    // Get original product's categories
+    const originalCategories = await product.getCategories();
+
     // Create duplicate
     const duplicateData = product.toObject();
     delete duplicateData._id;
@@ -1149,10 +1201,19 @@ const duplicateProduct = async (req, res) => {
 
     const newProduct = await Product.create(duplicateData);
 
+    // Copy categories to the new product
+    if (originalCategories.length > 0) {
+      const categoryIds = originalCategories.map(c => c._id);
+      await newProduct.setCategories(categoryIds);
+    }
+
+    // Get categories for response
+    const productCategories = await newProduct.getCategories();
+
     res.status(201).json({
       success: true,
       message: 'Produit dupliqué avec succès.',
-      data: { product: newProduct }
+      data: { product: { ...newProduct.toObject(), categories: productCategories } }
     });
   } catch (error) {
     console.error('Duplicate product error:', error);
